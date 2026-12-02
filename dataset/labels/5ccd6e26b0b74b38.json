@@ -1,0 +1,27 @@
+{
+ "image": "images/5ccd6e26b0b74b38.jpg",
+ "width": 392,
+ "height": 303,
+ "corners": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   391.0,
+   0.0
+  ],
+  [
+   391.0,
+   302.0
+  ],
+  [
+   0.0,
+   302.0
+  ]
+ ],
+ "source": "manual",
+ "auto_corners": null,
+ "original_name": "photo_19_2026-11-26_12-12-05.jpg",
+ "updated": "2026-11-26T12:15:00"
+}
