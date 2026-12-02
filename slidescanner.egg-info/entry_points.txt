@@ -1,0 +1,5 @@
+[console_scripts]
+slidescanner = slidescanner.core:main
+
+[gui_scripts]
+slidescanner-gui = slidescanner.gui:main
