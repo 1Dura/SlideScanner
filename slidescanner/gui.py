@@ -1,8 +1,7 @@
 """
-Slides — GUI для slides2deck: фото слайдов → ровная презентация (PDF / PPTX).
+SlideScanner — GUI: фото слайдов → ровная презентация (PDF / PPTX).
 
-Запуск:  python slides_gui.py  [папка | фото | архив.zip]
-Зависимости: pip install PySide6 opencv-python numpy pillow python-pptx
+Запуск:  slidescanner-gui  [папка | фото | архив.zip]   (или python -m slidescanner.gui)
 """
 import os
 import subprocess
@@ -15,7 +14,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath,
+from PySide6.QtGui import (QColor, QIcon, QKeySequence, QPainter, QPainterPath,
                            QPen, QPixmap, QImage, QPolygonF, QShortcut)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
                                QGraphicsEllipseItem, QGraphicsItem, QGraphicsPathItem,
@@ -24,13 +23,13 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QMessageBox, QProgressBar, QPushButton, QSizePolicy, QSplitter,
                                QStackedWidget, QToolButton, QVBoxLayout, QWidget, QAbstractItemView)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import slides2deck as core  # noqa: E402
-import dataset  # noqa: E402
+from . import core  # noqa: E402
+from . import dataset  # noqa: E402
+from . import nn as corner_model  # noqa: E402
 
 from PySide6.QtCore import QSettings  # noqa: E402
 
-DATASET_DIR = Path(__file__).resolve().parent / "dataset"
+DATASET_DIR = dataset.default_root()
 
 ACCENT = "#8b6cff"
 STATUS = {  # цвет точки, подпись
@@ -427,7 +426,7 @@ class DropZone(QFrame):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Slides — фото в презентацию")
+        self.setWindowTitle("SlideScanner — фото в презентацию")
         self.resize(1440, 900)
         self.setAcceptDrops(True)
         self.slides: list[Slide] = []
@@ -471,7 +470,7 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(10)
 
-        title = QLabel("Slides")
+        title = QLabel("SlideScanner")
         title.setStyleSheet("font-size:17px; font-weight:700; letter-spacing:0.5px;")
         lay.addWidget(title)
         lay.addSpacing(12)
@@ -492,7 +491,7 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.clear_btn)
 
         # «⋯» — редкие настройки, чтобы не захламлять шапку
-        self.settings = QSettings("Slides", "Slides")
+        self.settings = QSettings("Slides", "Slides")  # старое имя: сохраняет настройки прежних версий
         more = QToolButton(text="⋯")
         more.setToolTip("Ещё")
         more.setPopupMode(QToolButton.InstantPopup)
@@ -509,10 +508,9 @@ class MainWindow(QMainWindow):
         self.nn_action.setCheckable(True)
         self.nn_action.setChecked(self.settings.value("prefer_nn", False, type=bool))
         self.nn_action.toggled.connect(self.on_prefer_changed)
-        import corner_model
         if not corner_model.MODEL_PATH.exists():
             self.nn_action.setEnabled(False)
-            self.nn_action.setText("Нейросеть: модель не найдена (models/slide_corners.onnx)")
+            self.nn_action.setText("Нейросеть: модель не найдена (slidescanner/models/slide_corners.onnx)")
         mm.aboutToShow.connect(lambda: self.ds_count_action.setText(
             f"Собрано примеров: {dataset.count(DATASET_DIR)}"))
         more.setMenu(mm)
@@ -653,7 +651,7 @@ class MainWindow(QMainWindow):
             elif p.suffix.lower() in core.IMG_EXT:
                 files.append(p)
         if not files:
-            QMessageBox.information(self, "Slides", "Картинок не нашлось.")
+            QMessageBox.information(self, "SlideScanner", "Картинок не нашлось.")
             return
         if not self.slides:
             src = paths[0]
@@ -964,10 +962,10 @@ class MainWindow(QMainWindow):
                  for s in (self.slides[it.data(Qt.UserRole)] for it in self.items())
                  if s.include and s.quad is not None]
         if not items:
-            QMessageBox.information(self, "Slides", "Нечего экспортировать — добавь фото.")
+            QMessageBox.information(self, "SlideScanner", "Нечего экспортировать — добавь фото.")
             return
         if self.scan and self.scan.isRunning():
-            QMessageBox.information(self, "Slides", "Подожди, ещё ищу слайды на фото.")
+            QMessageBox.information(self, "SlideScanner", "Подожди, ещё ищу слайды на фото.")
             return
         fmt = self.fmt_cb.currentData()
         flt = {"pdf": "PDF (*.pdf)", "pptx": "PowerPoint (*.pptx)",
@@ -1002,7 +1000,7 @@ class MainWindow(QMainWindow):
         self.update_status()
 
     def open_dataset_dir(self):
-        DATASET_DIR.mkdir(exist_ok=True)
+        DATASET_DIR.mkdir(parents=True, exist_ok=True)
         os.startfile(DATASET_DIR)
 
     def on_export_done(self, outs, note):
@@ -1045,7 +1043,7 @@ class MainWindow(QMainWindow):
         if not self.slides:
             return
         if self.export and self.export.isRunning():
-            QMessageBox.information(self, "Slides", "Подожди, идёт экспорт.")
+            QMessageBox.information(self, "SlideScanner", "Подожди, идёт экспорт.")
             return
         edited = sum(s.status == "manual" for s in self.slides)
         if edited:

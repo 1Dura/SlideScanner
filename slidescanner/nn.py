@@ -2,7 +2,7 @@
 Нейросетевой детектор углов слайда — инференс без PyTorch (OpenCV DNN + ONNX).
 
 Модель: ResNet18 + FPN-декодер → 4 карты «где угол» (TL, TR, BR, BL) с шагом 4 px.
-Обучение: train_corners.py (нужен PyTorch), результат — models/slide_corners.onnx.
+Обучение: training/train_corners.py (нужен PyTorch), результат — slidescanner/models/slide_corners.onnx.
 """
 from pathlib import Path
 

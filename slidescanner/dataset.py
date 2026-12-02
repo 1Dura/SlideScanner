@@ -25,11 +25,27 @@ labels/<id>.json:
 """
 import hashlib
 import json
+import os
 import shutil
+import sys
 from datetime import datetime
 from pathlib import Path
 
 README = __doc__
+
+
+def default_root() -> Path:
+    """Куда GUI складывает датасет: $SLIDESCANNER_DATASET или папка данных пользователя."""
+    env = os.environ.get("SLIDESCANNER_DATASET")
+    if env:
+        return Path(env).expanduser()
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return base / "SlideScanner" / "dataset"
 
 
 def file_id(path: Path) -> str:

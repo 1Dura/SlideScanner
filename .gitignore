@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# personal data — lecture photos and labels never go to git
+dataset/
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.zip
+!docs/*.png
+
+# training checkpoints (only the exported .onnx is shipped)
+*.pt
+*.pth
+runs/
+
+# exported decks
+*.pdf
+*.pptx

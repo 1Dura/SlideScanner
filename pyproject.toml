@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slidescanner"
+dynamic = ["version"]
+description = "Turn phone photos of lecture slides into a straightened PDF / PPTX deck"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "1Dura" }]
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "pillow>=10",
+    "python-pptx>=0.6.21",
+]
+keywords = ["slides", "document-scanner", "perspective-correction", "opencv", "pdf", "pptx"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Environment :: X11 Applications :: Qt",
+    "Topic :: Multimedia :: Graphics :: Graphics Conversion",
+    "Topic :: Education",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.5"]
+dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.scripts]
+slidescanner = "slidescanner.core:main"
+
+[project.gui-scripts]
+slidescanner-gui = "slidescanner.gui:main"
+
+[project.urls]
+Homepage = "https://github.com/1Dura/SlideScanner"
+
+[tool.setuptools]
+packages = ["slidescanner"]
+
+[tool.setuptools.dynamic]
+version = { attr = "slidescanner.__version__" }
+
+[tool.setuptools.package-data]
+slidescanner = ["models/*.onnx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E402", "E731", "E741"]

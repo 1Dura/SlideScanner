@@ -1,14 +1,14 @@
 """
-slides2deck — вырезает слайды с фотографий экрана, выравнивает их
+SlideScanner CLI — вырезает слайды с фотографий экрана, выравнивает их
 и собирает в PDF и/или PPTX.
 
 Примеры:
-    python slides2deck.py lectures.zip -f pdf
-    python slides2deck.py photos/ -f pptx -o lecture
-    python slides2deck.py photos/ -f both --manual      # ручная разметка, где автоматика не справилась
-    python slides2deck.py photos/ --debug               # сохранить картинки с найденными рамками
+    slidescanner lectures.zip -f pdf
+    slidescanner photos/ -f pptx -o lecture
+    slidescanner photos/ -f both --manual      # ручная разметка, где автоматика не справилась
+    slidescanner photos/ --debug               # сохранить картинки с найденными рамками
 
-Зависимости: pip install opencv-python numpy pillow python-pptx
+Установка: pip install .  (см. README.md)
 """
 import argparse
 import io
@@ -218,7 +218,7 @@ AGREE_PCT = 2.0  # методы «согласны», если углы расх
 
 
 def find_slide(img, prefer="classic", use_nn=True):
-    """Гибрид: классический детектор + нейросеть (если есть models/slide_corners.onnx).
+    """Гибрид: классический детектор + нейросеть (если есть slidescanner/models/slide_corners.onnx).
 
     Возвращает dict:
       quad    — выбранные углы или None,
@@ -233,7 +233,7 @@ def find_slide(img, prefer="classic", use_nn=True):
     cands = {"classic": detect_slide(img), "nn": None}
     if use_nn:
         try:
-            import corner_model
+            from . import nn as corner_model
             net = corner_model.get_model()
             if net is not None:
                 cands["nn"] = net.predict(img)[0]
@@ -354,6 +354,9 @@ def save_pptx(slides, path: Path):
 # ---------------------------------------------------------------- main
 
 def main():
+    for stream in (sys.stdout, sys.stderr):  # консоль/пайп в cp1251 не умеет «→» и т.п.
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Фото слайдов → ровная презентация (PDF/PPTX)")
     ap.add_argument("input", type=Path, help="папка с фото, отдельное фото или .zip")
     ap.add_argument("-f", "--format", choices=["pdf", "pptx", "both"], default="pdf")

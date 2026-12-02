@@ -1,16 +1,15 @@
 """
 Обучение нейросети, которая находит 4 угла слайда на фото.
 
-    python train_corners.py --cv        # честная проверка: каждая лекция по очереди убирается из обучения
-    python train_corners.py             # обучить на всём датасете и сохранить models/slide_corners.onnx
+    python training/train_corners.py --cv        # честная проверка: каждая лекция по очереди убирается из обучения
+    python training/train_corners.py    # обучить на всём датасете и сохранить slidescanner/models/slide_corners.onnx
 
-Нужно: pip install torch torchvision onnx  (+ видеокарта NVIDIA желательна, на CPU в разы медленнее)
-Данные: dataset/ (собирается приложением при экспорте, см. dataset.py)
+Нужно: pip install -r training/requirements.txt  (+ видеокарта NVIDIA желательна, на CPU в разы медленнее)
+Данные: папка датасета приложения (меню ⋯ → «Открыть папку датасета»), см. slidescanner/dataset.py
 """
 import argparse
 import json
 import math
-import random
 import re
 import sys
 import time
@@ -24,9 +23,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torchvision
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import corner_model as cm  # noqa: E402
+from slidescanner import core  # noqa: E402
+from slidescanner import dataset as ds  # noqa: E402
+from slidescanner import nn as cm  # noqa: E402
 
 S, STRIDE = cm.INPUT, cm.STRIDE
 HM = S // STRIDE
@@ -278,7 +279,6 @@ def corner_error(pred, gt, img):
 
 
 def classic(it):
-    import slides2deck as core
     return core.detect_slide(it["img"])
 
 
@@ -290,7 +290,7 @@ def summarize(errs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", type=Path, default=ROOT / "dataset")
+    ap.add_argument("--data", type=Path, default=ds.default_root())
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--cv", action="store_true", help="кросс-валидация по лекциям вместо финального обучения")
     ap.add_argument("--out", type=Path, default=cm.MODEL_PATH)
@@ -311,7 +311,6 @@ def main():
             q, (h, w) = it["corners"], it["img"].shape[:2]
             return np.abs(q - [[0, 0], [w, 0], [w, h], [0, h]]).max() > 0.03 * max(w, h)
 
-        import slides2deck as core
         all_nn, all_cl, records = [], [], []
         for g, test in sorted(groups.items()):
             test = [it for it in test if is_photo(it)]
